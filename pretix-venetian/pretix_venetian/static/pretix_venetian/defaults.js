@@ -8,3 +8,19 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!number || number.value.trim() === '') select.value = '+356';
   });
 });
+
+// Bundled lines (e.g. the Ball tickets inside the Two-Night Escape) carry a
+// price of 0.00. Show "Included" instead. Only add-on lines (pretix marks them
+// with .addon-signifier) whose price cell is exactly zero are changed, so paid
+// upgrades and standalone tickets keep their prices.
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.cart-row').forEach(function (row) {
+    if (!row.querySelector('.addon-signifier')) return;
+    row.querySelectorAll('.price').forEach(function (cell) {
+      if (/^\s*€\s?0[.,]00\s*$/.test(cell.textContent)) {
+        cell.textContent = 'Included';
+        cell.classList.add('vr-included');
+      }
+    });
+  });
+});

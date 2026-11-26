@@ -277,6 +277,15 @@ textarea:focus-visible,
   min-height: 48px;
 }
 
+/* "Included" label on bundled lines (set by defaults.js). */
+.vr-included {
+  color: var(--vr-gold) !important;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
 /* ---- Panels, tables, rows ------------------------------------------------ */
 
 .panel,
