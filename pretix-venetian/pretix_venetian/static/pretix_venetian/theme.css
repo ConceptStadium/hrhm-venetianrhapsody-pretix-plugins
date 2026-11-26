@@ -1,0 +1,424 @@
+/*
+ * Venetian Rhapsody Masquerade: pretix shop theme.
+ * Mirrors hrhm-venetianrhapsody/src/styles/tokens.css (Hard Rock Hotel core palette:
+ * rich black, white, gold PMS 117 C) and the landing page's type: Apex Sans, light
+ * uppercase display in gold, bold tracked labels, square corners.
+ * Contrast (WCAG AA): gold #C99700 on black 7.9:1, gold light #E6B422 10.6:1,
+ * muted #BDB4A4 10.2:1, borders #8C8272 5.4:1 (UI components need 3:1).
+ * Loaded after pretix's own stylesheet via the html_head signal.
+ */
+
+@font-face {
+  font-family: 'Apex Sans';
+  src: url('fonts/apex-sans-book.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Apex Sans';
+  src: url('fonts/apex-sans-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Apex Sans';
+  src: url('fonts/apex-sans-light.woff2') format('woff2');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --vr-ink: #000000;
+  --vr-ink-2: #0f0d0a;
+  --vr-ink-3: #2b251c;
+  --vr-ivory: #ffffff;
+  --vr-muted: #bdb4a4;
+  --vr-gold: #c99700;
+  --vr-gold-light: #e6b422;
+  --vr-line: #8c8272;
+  --vr-font: 'Apex Sans', 'Trebuchet MS', Arial, system-ui, sans-serif;
+}
+
+/* ---- Base ---------------------------------------------------------------- */
+
+html,
+body {
+  background: var(--vr-ink) !important;
+  color: var(--vr-ivory);
+}
+body,
+button,
+input,
+select,
+textarea,
+.btn,
+.form-control,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.h1,
+.h2,
+.h3,
+.h4 {
+  font-family: var(--vr-font) !important;
+}
+body {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* The white "page" card pretix draws around content. */
+.page-container,
+.page-container > .container,
+main,
+#content,
+.container,
+.page-header,
+footer {
+  background: transparent !important;
+  color: var(--vr-ivory);
+  border-color: var(--vr-ink-3) !important;
+  box-shadow: none !important;
+}
+
+/* Logo above the event title, like the landing page header. */
+.page-header::before {
+  content: '';
+  display: block;
+  width: 84px;
+  height: 66px;
+  margin: 0 0 28px;
+  background: url('logo.svg') no-repeat left top / contain;
+}
+
+/* Display type: light uppercase in gold (landing hero). */
+.page-header h1 {
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
+}
+.page-header h1 a,
+.page-header h1 a:hover {
+  color: inherit !important;
+  text-decoration: none !important;
+}
+h1,
+.h1,
+.page-header h1 {
+  color: var(--vr-gold) !important;
+  font-weight: 300 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+  line-height: 1.05;
+}
+.page-header h1 small,
+h1 small {
+  display: block;
+  margin-top: 0.4em;
+  color: var(--vr-ivory) !important;
+  font-size: 0.45em;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+h2,
+h3,
+.h2,
+.h3,
+legend {
+  color: var(--vr-ivory) !important;
+  font-weight: 300 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+  border-color: var(--vr-ink-3) !important;
+}
+h4,
+h5,
+.panel-title,
+th,
+label,
+.control-label,
+strong.product-name,
+.product-row strong {
+  color: var(--vr-ivory);
+}
+.panel-title,
+th,
+.checkout-flow,
+.control-label {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  font-size: 0.8125rem;
+}
+
+.text-muted,
+.help-block,
+small,
+.small,
+.price .text-muted,
+.form-text {
+  color: var(--vr-muted) !important;
+}
+
+hr {
+  border-color: var(--vr-ink-3);
+}
+
+/* ---- Links and focus ----------------------------------------------------- */
+
+a,
+a:visited {
+  color: var(--vr-gold);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+a:hover,
+a:focus {
+  color: var(--vr-gold-light);
+}
+a:focus-visible,
+.btn:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.form-control:focus {
+  outline: 2px solid var(--vr-gold-light) !important;
+  outline-offset: 2px;
+  box-shadow: none !important;
+}
+
+/* ---- Buttons: gold solid primary, gold outline secondary ----------------- */
+
+.btn {
+  border-width: 1px !important;
+  border-style: solid !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  text-decoration: none !important;
+}
+.btn-primary,
+.btn-primary:visited,
+.btn-checkout {
+  background: var(--vr-gold) !important;
+  border-color: var(--vr-gold) !important;
+  color: #000000 !important;
+}
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:active,
+.btn-primary.active,
+.btn-checkout:hover {
+  background: var(--vr-gold-light) !important;
+  border-color: var(--vr-gold-light) !important;
+  color: #000000 !important;
+}
+.btn-default,
+.btn-default:visited,
+.btn-link {
+  background: transparent !important;
+  border-color: var(--vr-gold) !important;
+  color: var(--vr-ivory) !important;
+}
+.btn-default:hover,
+.btn-default:focus,
+.btn-default:active {
+  background: var(--vr-gold) !important;
+  border-color: var(--vr-gold) !important;
+  color: #000000 !important;
+}
+.btn-link {
+  border-color: transparent !important;
+  color: var(--vr-gold) !important;
+}
+
+/* Product names: light uppercase like the landing package cards. */
+.product-row .h4,
+.product-row h4 {
+  color: var(--vr-ivory) !important;
+  font-size: 1.25rem;
+  font-weight: 300 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+}
+.product-row .price {
+  color: var(--vr-ivory);
+  font-size: 1.0625rem;
+}
+.input-item-count {
+  font-size: 1rem !important;
+  text-align: center;
+  min-height: 44px;
+}
+/* Comfortable touch targets (44px), above the WCAG 2.2 AA 24px minimum. */
+.input-item-count-dec,
+.input-item-count-inc {
+  min-width: 44px;
+  min-height: 44px;
+}
+.btn-lg,
+.btn-block {
+  min-height: 48px;
+}
+
+/* ---- Panels, tables, rows ------------------------------------------------ */
+
+.panel,
+.panel-default,
+.panel-primary,
+.panel-body,
+.well,
+.list-group-item,
+.cart,
+.cart-row,
+.product-row,
+.item-with-variations,
+.variations,
+.variation {
+  background: var(--vr-ink-2) !important;
+  border-color: var(--vr-ink-3) !important;
+  color: var(--vr-ivory);
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.panel > .panel-heading,
+.panel-default > .panel-heading,
+.panel-primary > .panel-heading {
+  background: var(--vr-ink) !important;
+  border-color: var(--vr-gold) !important;
+  color: var(--vr-ivory) !important;
+  border-radius: 0 !important;
+}
+.panel-primary {
+  border-color: var(--vr-gold) !important;
+}
+.panel-heading a,
+.panel-heading .panel-title a {
+  color: var(--vr-ivory) !important;
+}
+.table,
+.table > thead > tr > th,
+.table > tbody > tr > td,
+.table > tfoot > tr > td,
+.table > tbody > tr > th {
+  background: transparent !important;
+  border-color: var(--vr-ink-3) !important;
+  color: var(--vr-ivory);
+}
+.table-striped > tbody > tr:nth-of-type(odd) {
+  background: rgba(255, 255, 255, 0.03) !important;
+}
+
+/* Collapsed cart on checkout pages: pretix fades it out to light grey. */
+.sneak-peek-trigger {
+  background: linear-gradient(0deg, rgba(15, 13, 10, 0.95) 44%, rgba(15, 13, 10, 0) 100%) !important;
+}
+
+/* ---- Forms --------------------------------------------------------------- */
+
+.form-control,
+.input-group-addon,
+select,
+textarea,
+input[type='text'],
+input[type='email'],
+input[type='tel'],
+input[type='number'] {
+  background: var(--vr-ink) !important;
+  border: 1px solid var(--vr-line) !important;
+  border-radius: 0 !important;
+  color: var(--vr-ivory) !important;
+  box-shadow: none !important;
+}
+.form-control::placeholder {
+  color: var(--vr-muted);
+  opacity: 1;
+}
+.has-error .form-control {
+  border-color: #ff6b6b !important;
+}
+.has-error .help-block,
+.has-error .control-label {
+  color: #ff8c8c !important;
+}
+select option {
+  background: var(--vr-ink);
+  color: var(--vr-ivory);
+}
+
+/* ---- Alerts and badges --------------------------------------------------- */
+
+.alert {
+  border-radius: 0 !important;
+  background: var(--vr-ink-2) !important;
+  color: var(--vr-ivory) !important;
+  border: 1px solid var(--vr-line) !important;
+  border-left-width: 4px !important;
+}
+.alert a {
+  color: var(--vr-gold-light) !important;
+}
+.alert-success {
+  border-left-color: #5cb85c !important;
+}
+.alert-info {
+  border-left-color: var(--vr-gold) !important;
+}
+.alert-warning {
+  border-left-color: var(--vr-gold-light) !important;
+}
+.alert-danger {
+  border-left-color: #ff6b6b !important;
+}
+.label,
+.badge {
+  border-radius: 0 !important;
+}
+.label-success,
+.label-info,
+.label-primary {
+  background: var(--vr-gold) !important;
+  color: #000000 !important;
+}
+
+/* Thank-you tick and status icons */
+.fa-check-circle,
+.thank-you .fa,
+.text-success {
+  color: var(--vr-gold) !important;
+}
+.text-danger {
+  color: #ff8c8c !important;
+}
+
+/* Checkout step indicator */
+.checkout-flow .step,
+.checkout-flow li {
+  color: var(--vr-muted);
+}
+.checkout-flow .step-current,
+.checkout-flow .current,
+.checkout-flow li.active {
+  color: var(--vr-gold) !important;
+}
+
+/* Footer ("ticketing powered by pretix" stays, per the AGPL notice) */
+footer,
+footer a {
+  color: var(--vr-muted) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

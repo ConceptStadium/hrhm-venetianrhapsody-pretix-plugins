@@ -1,0 +1,7 @@
+# Licensed client brand assets are NOT part of this repository (font licence and
+# trademark). They are copied in when the image is built from the private ops repo.
+pretix-venetian/pretix_venetian/static/pretix_venetian/fonts/
+pretix-venetian/pretix_venetian/static/pretix_venetian/logo.svg
+*.egg-info/
+__pycache__/
+build/
