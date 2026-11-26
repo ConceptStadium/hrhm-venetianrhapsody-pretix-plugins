@@ -10,6 +10,7 @@ SOURCE_URL = "https://github.com/ConceptStadium/hrhm-venetianrhapsody-pretix-plu
 _HEAD = (
     '<link rel="preload" href="/static/pretix_venetian/fonts/apex-sans-book.woff2" as="font" type="font/woff2" crossorigin>'
     f'<link rel="stylesheet" href="/static/pretix_venetian/theme.css?v={__version__}">'
+    f'<script src="/static/pretix_venetian/defaults.js?v={__version__}" defer></script>'
 )
 
 

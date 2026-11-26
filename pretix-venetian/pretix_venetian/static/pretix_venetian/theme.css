@@ -73,6 +73,14 @@ body {
   line-height: 1.6;
 }
 
+/* Inside the widget overlay pretix forces a white body (.in-iframe body,
+   _iframe.scss); keep the theme black there too. */
+.in-iframe body,
+.in-iframe .main-box,
+.main-box {
+  background: var(--vr-ink) !important;
+}
+
 /* The white "page" card pretix draws around content. */
 .page-container,
 .page-container > .container,
