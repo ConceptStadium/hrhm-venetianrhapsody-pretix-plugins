@@ -411,6 +411,11 @@ select option {
 }
 
 /* Footer ("ticketing powered by pretix" stays, per the AGPL notice) */
+/* Agency credit: name linked (signals.py), slogan as plain text outside the link. */
+footer li:has(> a[href*='conceptstadium.com'])::after {
+  content: ' | Crafting Web Solutions';
+  color: var(--vr-muted);
+}
 footer,
 footer a {
   color: var(--vr-muted) !important;

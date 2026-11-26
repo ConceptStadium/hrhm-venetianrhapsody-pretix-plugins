@@ -23,6 +23,7 @@ def add_theme(sender, request=None, **kwargs):
 @receiver(footer_link, dispatch_uid="pretix_venetian_footer_link")
 def add_footer_links(sender, request=None, **kwargs):
     return [
-        {"label": "Concept Stadium | Crafting Web Solutions", "url": "https://conceptstadium.com/"},
+        # Only the company name is a link; the slogan is added after it by theme.css.
+        {"label": "Concept Stadium", "url": "https://conceptstadium.com/"},
         {"label": "Source code", "url": SOURCE_URL},
     ]
