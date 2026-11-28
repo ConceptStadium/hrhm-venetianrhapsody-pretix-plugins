@@ -5,6 +5,7 @@ Source code of the modifications running on the Venetian Rhapsody Masquerade tic
 | Plugin | What it does |
 | --- | --- |
 | `pretix-venetian` | Brand theme: stylesheet and footer credit, loaded through pretix's `html_head` and `footer_link` signals. |
+| `pretix-trustpayments` | Card payments through Trust Payments hosted Payment Pages. Provisional; see its README. |
 
 ## Not included
 

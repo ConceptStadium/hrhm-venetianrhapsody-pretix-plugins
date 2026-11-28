@@ -1,0 +1,19 @@
+{% load compress %}
+{% load i18n %}
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{{ settings.PRETIX_INSTANCE_NAME }}</title>
+    <meta http-equiv="refresh" content="{{ refresh_seconds }};url={{ refresh_url }}">
+    {% compress css %}
+        <link rel="stylesheet" type="text/x-scss" href="{% static "pretixbase/scss/cachedfiles.scss" %}"/>
+    {% endcompress %}
+</head>
+<body>
+    <div class="container">
+        <h1>{% trans "Confirming your payment" %}</h1>
+        <p>{% trans "Please keep this page open. It moves on by itself, usually within a few seconds." %}</p>
+    </div>
+</body>
+</html>

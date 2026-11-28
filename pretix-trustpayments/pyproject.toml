@@ -1,0 +1,26 @@
+[project]
+name = "pretix-trustpayments"
+version = "0.1.0"
+description = "Card payments for pretix through Trust Payments' hosted Payment Pages"
+requires-python = ">=3.11"
+license = { text = "AGPL-3.0-only" }
+
+[project.entry-points."pretix.plugin"]
+pretix_trustpayments = "pretix_trustpayments:PretixPluginMeta"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["pretix_trustpayments*"]
+
+[tool.setuptools.package-data]
+pretix_trustpayments = [
+    "static/pretix_trustpayments/*",
+    "templates/pretix_trustpayments/*",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "pretix.testutils.settings"
+testpaths = ["tests"]

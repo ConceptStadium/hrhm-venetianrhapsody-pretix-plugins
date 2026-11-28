@@ -1,0 +1,10 @@
+{% load i18n %}
+{% if payment.state == "pending" %}
+    <p>{% blocktrans trimmed %}
+        Your payment is being checked by the card processor. We will email you as soon as it is confirmed. You do not need to pay again.
+    {% endblocktrans %}</p>
+{% else %}
+    <p>{% blocktrans trimmed %}
+        We have not received confirmation of your payment yet. If you have just paid, please wait a moment and reload this page.
+    {% endblocktrans %}</p>
+{% endif %}

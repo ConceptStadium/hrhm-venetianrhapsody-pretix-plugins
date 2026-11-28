@@ -1,0 +1,13 @@
+{% load i18n %}
+<dl class="dl-horizontal">
+    <dt>{% trans "Order reference" %}</dt>
+    <dd>{{ info.orderreference|default:"–" }}</dd>
+    <dt>{% trans "Transaction reference" %}</dt>
+    <dd>{{ info.transactionreference|default:"–" }}</dd>
+    <dt>{% trans "Payment type" %}</dt>
+    <dd>{{ info.paymenttypedescription|default:"–" }}</dd>
+    <dt>{% trans "Error code" %}</dt>
+    <dd>{{ info.errorcode|default:"–" }}</dd>
+    <dt>{% trans "Settle status" %}</dt>
+    <dd>{{ info.settlestatus|default:"–" }}</dd>
+</dl>
