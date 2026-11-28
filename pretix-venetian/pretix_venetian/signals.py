@@ -1,4 +1,7 @@
 from django.dispatch import receiver
+from django.utils.translation import gettext_lazy as _
+from pretix.base.email import TemplateBasedMailRenderer
+from pretix.base.signals import register_html_mail_renderers
 from pretix.presale.signals import footer_link, html_head
 
 from . import __version__
@@ -28,3 +31,19 @@ def add_footer_links(sender, request=None, **kwargs):
         {"label": "Concept Stadium", "url": "https://conceptstadium.com/"},
         {"label": "Source code", "url": SOURCE_URL},
     ]
+
+
+# Brand design for the HTML part of every email pretix sends for an event. It is a choice per
+# event: Settings, E-mail, E-mail design. The email texts themselves stay in the event settings.
+# The logo and the thumbnail are brand files and are added when the image is built (they are
+# not in this repository): static/pretix_venetian/email/logo.png and thumb.png.
+class VenetianMailRenderer(TemplateBasedMailRenderer):
+    verbose_name = _("Venetian Rhapsody")
+    identifier = "venetian"
+    thumbnail_filename = "pretix_venetian/email/thumb.png"
+    template_name = "pretix_venetian/email/venetian.html"
+
+
+@receiver(register_html_mail_renderers, dispatch_uid="pretix_venetian_mail_renderers")
+def register_mail_renderers(sender, **kwargs):
+    return [VenetianMailRenderer]

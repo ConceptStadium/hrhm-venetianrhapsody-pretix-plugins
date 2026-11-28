@@ -1,0 +1,310 @@
+{% load eventurl %}{% load i18n %}{% load oneline %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:"en" }}"{% if rtl %} dir="rtl"{% endif %}>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {# The page is dark by design. Tell clients not to re-colour it in dark mode. #}
+    <meta name="color-scheme" content="dark">
+    <meta name="supported-color-schemes" content="dark">
+    <title>{{ subject }}</title>
+    {% comment %}
+        pretix inlines every style block and then removes it. The first one is kept: it holds
+        the rules that cannot be inlined (font files, dark mode hint, small screens). Clients
+        that drop it still get the inlined colours and the Helvetica / Arial fallback.
+    {% endcomment %}
+    <style type="text/css" data-css-inline="keep">
+        @font-face {
+            font-family: "Apex Sans";
+            font-weight: 300;
+            src: url("{{ site_url }}/static/pretix_venetian/fonts/apex-sans-light.woff2") format("woff2");
+        }
+        @font-face {
+            font-family: "Apex Sans";
+            font-weight: 400;
+            src: url("{{ site_url }}/static/pretix_venetian/fonts/apex-sans-book.woff2") format("woff2");
+        }
+        @font-face {
+            font-family: "Apex Sans";
+            font-weight: 700;
+            src: url("{{ site_url }}/static/pretix_venetian/fonts/apex-sans-bold.woff2") format("woff2");
+        }
+        :root { color-scheme: dark; supported-color-schemes: dark; }
+        a:hover { color: #e6b422 !important; }
+        @media only screen and (max-width: 620px) {
+            .vr-card { width: 100% !important; }
+            .vr-pad { padding-left: 24px !important; padding-right: 24px !important; }
+            .vr-title { font-size: 24px !important; line-height: 30px !important; }
+            .vr-label { display: block !important; width: auto !important; padding-bottom: 2px !important; }
+            .vr-value { display: block !important; padding-bottom: 14px !important; }
+        }
+    </style>
+    <style type="text/css">
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000000;
+            color: #ffffff;
+            font-family: "Apex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+            font-size: 16px;
+            line-height: 26px;
+            -webkit-text-size-adjust: 100%;
+        }
+        table { border-collapse: collapse; }
+        td { font-family: "Apex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+        img { border: 0; }
+        a { color: #c99700; text-decoration: underline; }
+
+        .vr-outer { width: 100%; table-layout: fixed; background-color: #000000; }
+        .vr-card { width: 100%; max-width: 600px; table-layout: fixed; margin: 0 auto; background-color: #000000; border: 1px solid #2b251c; }
+        .vr-pad { padding-left: 44px; padding-right: 44px; }
+        .vr-rule { border-top: 1px solid #2b251c; font-size: 0; line-height: 0; height: 1px; }
+
+        .vr-logo { padding-top: 40px; padding-bottom: 28px; text-align: center; background-color: #000000; }
+        .vr-eyebrow {
+            margin: 0;
+            color: #c99700;
+            font-size: 12px;
+            line-height: 18px;
+            font-weight: 700;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            text-align: center;
+        }
+        .vr-eyebrow a { color: #c99700; text-decoration: none; }
+        .vr-title {
+            margin: 14px 0 0;
+            color: #ffffff;
+            font-size: 28px;
+            line-height: 34px;
+            font-weight: 300;
+            letter-spacing: 0.035em;
+            text-transform: uppercase;
+            text-align: center;
+        }
+
+        .vr-body { color: #ffffff; font-size: 16px; line-height: 26px; text-align: left; }
+        .vr-body p {
+            margin: 0 0 16px;
+            overflow-wrap: break-word;
+            word-wrap: break-word;
+        }
+        .vr-body p a { overflow-wrap: anywhere; word-wrap: break-word; }
+        .vr-body h1, .vr-body h2, .vr-body h3 {
+            margin: 24px 0 12px;
+            color: #ffffff;
+            font-size: 18px;
+            line-height: 26px;
+            font-weight: 400;
+            letter-spacing: 0.035em;
+            text-transform: uppercase;
+        }
+        .vr-body ul, .vr-body ol { margin: 0 0 16px; padding-left: 22px; }
+        .vr-body hr { border: 0; border-top: 1px solid #2b251c; margin: 24px 0; }
+        .vr-body strong { color: #ffffff; }
+        .vr-body pre, .vr-body pre code { white-space: pre-line; font-family: inherit; }
+        .vr-body a.button, a.vr-button {
+            display: inline-block;
+            padding: 13px 28px;
+            /* Outlined, not gold-filled: Outlook's dark mode dulls a gold fill and turns its black
+               label white (tested 27 Nov 2026). Gold on black is left alone everywhere. */
+            background-color: #000000;
+            border: 1px solid #c99700;
+            color: #c99700;
+            font-size: 13px;
+            line-height: 18px;
+            font-weight: 700;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            text-decoration: none;
+            word-break: normal;
+        }
+
+        .vr-heading {
+            margin: 0 0 18px;
+            color: #c99700;
+            font-size: 12px;
+            line-height: 18px;
+            font-weight: 700;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+        }
+        .vr-note { margin: 0 0 20px; color: #bdb4a4; font-size: 14px; line-height: 22px; }
+        .vr-note strong { color: #ffffff; font-weight: 400; }
+        .vr-details { width: 100%; table-layout: fixed; }
+        .vr-details td { padding: 0 0 12px; vertical-align: top; text-align: left; font-size: 14px; line-height: 22px; }
+        .vr-label { width: 34%; color: #bdb4a4; }
+        .vr-value { color: #ffffff; overflow-wrap: break-word; word-wrap: break-word; }
+        .vr-cart { width: 100%; table-layout: fixed; }
+        .vr-cart td { padding: 0 0 6px; }
+        .vr-cart td.vr-qty { width: 34px; color: #c99700; }
+        .vr-addon { color: #bdb4a4; }
+        .vr-guest { color: #bdb4a4; font-size: 13px; }
+        .vr-action { padding-top: 12px; text-align: center; }
+
+        .vr-signature { color: #bdb4a4; font-size: 14px; line-height: 22px; text-align: left; }
+        .vr-signature a { color: #c99700; }
+        .vr-footer { padding: 24px 20px 40px; color: #8c8272; font-size: 12px; line-height: 18px; text-align: center; }
+        .vr-footer a { color: #8c8272; text-decoration: underline; }
+
+        {% if rtl %}
+        .vr-body, .vr-details td, .vr-signature { text-align: right; }
+        {% endif %}
+    </style>
+    <!--[if mso]>
+    <style type="text/css">
+        body, table, td, p, a { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif !important; }
+    </style>
+    <![endif]-->
+</head>
+<body bgcolor="#000000">
+<table class="vr-outer" role="presentation" width="100%" bgcolor="#000000" border="0" cellpadding="0" cellspacing="0">
+    <tr>
+        <td align="center" bgcolor="#000000" style="padding: 0 12px;">
+            <!--[if mso]><table role="presentation" width="600" align="center" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+            <table class="vr-card" role="presentation" width="600" bgcolor="#000000" border="0" cellpadding="0" cellspacing="0">
+                <tr>
+                    <td class="vr-logo vr-pad" align="center" bgcolor="#000000">
+                        {% if event %}
+                            <a href="{% abseventurl event "presale:event.index" %}" target="_blank"><img src="{{ site_url }}/static/pretix_venetian/email/logo.png" width="168" alt="Hard Rock Hotel Malta" style="display: inline-block; width: 168px; max-width: 60%; height: auto;"></a>
+                        {% else %}
+                            <a href="{{ site_url }}" target="_blank"><img src="{{ site_url }}/static/pretix_venetian/email/logo.png" width="168" alt="Hard Rock Hotel Malta" style="display: inline-block; width: 168px; max-width: 60%; height: auto;"></a>
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr><td class="vr-rule" bgcolor="#2b251c">&nbsp;</td></tr>
+                <tr>
+                    <td class="vr-pad" bgcolor="#000000" style="padding-top: 40px; padding-bottom: 32px;">
+                        <p class="vr-eyebrow">
+                            {% if event %}
+                                <a href="{% abseventurl event "presale:event.index" %}" target="_blank">{{ event.name }}</a>
+                            {% elif organizer %}
+                                <a href="{% abseventurl organizer "presale:organizer.index" %}" target="_blank">{{ organizer.name }}</a>
+                            {% else %}
+                                <a href="{{ site_url }}" target="_blank">{{ site }}</a>
+                            {% endif %}
+                        </p>
+                        <h1 class="vr-title">{{ subject }}</h1>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="vr-pad" bgcolor="#000000" style="padding-bottom: 28px;">
+                        <div class="vr-body">
+                            {{ body|safe }}
+                        </div>
+                    </td>
+                </tr>
+                {% if order %}
+                    <tr><td class="vr-pad" bgcolor="#000000"><div class="vr-rule">&nbsp;</div></td></tr>
+                    <tr>
+                        <td class="vr-pad" bgcolor="#000000" style="padding-top: 32px; padding-bottom: 36px;">
+                            {% if position %}
+                                <p class="vr-heading">{% trans "Your registration" %}</p>
+                                <p class="vr-note">{% trans "You are receiving this email because someone signed you up for the following event:" %}</p>
+                                <table class="vr-details" role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">
+                                    <tr>
+                                        <td class="vr-label">{% trans "Event" %}</td>
+                                        <td class="vr-value">
+                                            {{ event.name }}<br>
+                                            {% if event.has_subevents and ev.name|upper != event.name|upper %}{{ ev.name }}<br>{% endif %}
+                                            {{ ev.get_date_range_display_with_times }}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="vr-label">{% trans "Order code" %}</td>
+                                        <td class="vr-value">
+                                            {{ order.code }} ({{ order.datetime|date:"SHORT_DATE_FORMAT" }})
+                                            {% if order.email %}<br>{% trans "created by" %} {{ order.email }}{% endif %}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="vr-label">{% trans "Contact" %}</td>
+                                        <td class="vr-value">
+                                            {{ event.organizer }}
+                                            {% if event.settings.contact_mail %}<br><a href="mailto:{{ event.settings.contact_mail }}">{{ event.settings.contact_mail }}</a>{% endif %}
+                                        </td>
+                                    </tr>
+                                </table>
+                                <div class="vr-action">
+                                    <a class="vr-button" href="{% abseventurl event "presale:event.order.position" order=order.code secret=position.web_secret position=position.positionid %}" target="_blank">{% trans "View registration details" %}</a>
+                                </div>
+                            {% else %}
+                                <p class="vr-heading">{% trans "Your order" %}</p>
+                                <table class="vr-details" role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">
+                                    <tr>
+                                        <td class="vr-label">{% trans "Order code" %}</td>
+                                        <td class="vr-value">{{ order.code }} ({{ order.datetime|date:"SHORT_DATE_FORMAT" }})</td>
+                                    </tr>
+                                    {% if not event.has_subevents and event.settings.show_dates_on_frontpage %}
+                                        <tr>
+                                            <td class="vr-label">{% trans "Date" %}</td>
+                                            <td class="vr-value">
+                                                {{ event.get_date_range_display }}
+                                                {% if event.settings.show_times %}{{ event.date_from|date:"TIME_FORMAT" }}{% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+                                    {% if not event.has_subevents and event.location %}
+                                        <tr>
+                                            <td class="vr-label">{% trans "Location" %}</td>
+                                            <td class="vr-value">{{ event.location|oneline }}</td>
+                                        </tr>
+                                    {% endif %}
+                                    {% if cart %}
+                                        <tr>
+                                            <td class="vr-label">{% trans "Details" %}</td>
+                                            <td class="vr-value">
+                                                <table class="vr-cart" role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">
+                                                    {% for groupkey, positions in cart %}
+                                                        <tr>
+                                                            <td class="vr-qty">{% if not groupkey.4 %}{{ positions|length }}&times;{% endif %}</td>
+                                                            <td{% if groupkey.4 %} class="vr-addon"{% endif %}>
+                                                                {% if groupkey.4 %}+ {% if positions|length > 1 %}{{ positions|length }}&times; {% endif %}{% endif %}{{ groupkey.0.name }}{% if groupkey.1 %} – {{ groupkey.1.value }}{% endif %}
+                                                                {% if groupkey.2 %}
+                                                                    <br>
+                                                                    {% if groupkey.2.name|upper != event.name|upper %}{{ groupkey.2.name }} &middot; {% endif %}
+                                                                    {{ groupkey.2.get_date_range_display_with_times }}
+                                                                    {% if groupkey.2.location %}<br>{{ groupkey.2.location|oneline }}{% endif %}
+                                                                {% endif %}
+                                                                {% if groupkey.3 %}<br><span class="vr-guest">{{ groupkey.3.name }}</span>{% endif %}
+                                                            </td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                </table>
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+                                    <tr>
+                                        <td class="vr-label">{% trans "Contact" %}</td>
+                                        <td class="vr-value">
+                                            {{ event.organizer }}
+                                            {% if event.settings.contact_mail %}<br><a href="mailto:{{ event.settings.contact_mail }}">{{ event.settings.contact_mail }}</a>{% endif %}
+                                        </td>
+                                    </tr>
+                                </table>
+                                <div class="vr-action">
+                                    <a class="vr-button" href="{% abseventurl event "presale:event.order.open" hash=order.email_confirm_secret order=order.code secret=order.secret %}" target="_blank">{% trans "View order details" %}</a>
+                                </div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endif %}
+                {% if signature %}
+                    <tr><td class="vr-pad" bgcolor="#000000"><div class="vr-rule">&nbsp;</div></td></tr>
+                    <tr>
+                        <td class="vr-pad" bgcolor="#000000" style="padding-top: 28px; padding-bottom: 32px;">
+                            <div class="vr-signature">{{ signature|safe }}</div>
+                        </td>
+                    </tr>
+                {% endif %}
+            </table>
+            <!--[if mso]></td></tr></table><![endif]-->
+            <div class="vr-footer">
+                {% include "pretixbase/email/email_footer.html" %}
+                {# Agency credit, as in the shop footer: only the company name is a link. #}
+                <br><a href="https://conceptstadium.com/" target="_blank">Concept Stadium</a> | Crafting Web Solutions
+            </div>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
