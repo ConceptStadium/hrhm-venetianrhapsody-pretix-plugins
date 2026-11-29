@@ -61,9 +61,10 @@ class TrustPayments(BasePaymentProvider):
                 SecretKeySettingsField(
                     label=_("Notification password"),
                     help_text=_(
-                        "The password Trust Payments uses to sign URL notifications. "
-                        "Without it no order is ever marked as paid."
+                        "Only if Trust Payments gave you a separate password for URL notifications. "
+                        "Leave empty to use the site security password."
                     ),
+                    required=False,
                 ),
             ),
             (

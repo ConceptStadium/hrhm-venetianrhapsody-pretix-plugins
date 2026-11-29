@@ -1,17 +1,21 @@
 {% load compress %}
+{% load eventsignal %}
 {% load i18n %}
 {% load static %}
 <!DOCTYPE html>
-<html>
+<html lang="{{ request.LANGUAGE_CODE|default:"en" }}">
 <head>
     <title>{{ settings.PRETIX_INSTANCE_NAME }}</title>
     {% if refresh_url %}<meta http-equiv="refresh" content="{{ refresh_seconds }};url={{ refresh_url }}">{% endif %}
     {% compress css %}
         <link rel="stylesheet" type="text/x-scss" href="{% static "pretixbase/scss/cachedfiles.scss" %}"/>
     {% endcompress %}
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {# Lets a theme plugin style this page as it styles the shop. #}
+    {% eventsignal request.event "pretix.presale.signals.html_head" request=request %}
 </head>
 <body>
-    <div class="container">
+    <main class="container vr-handoff text-center">
         <h1>{% trans "Pay in the new window" %}</h1>
         <p>{% trans "The secure card page opens in a new window. This page moves on by itself once your payment is confirmed." %}</p>
         <p>
@@ -20,6 +24,6 @@
             </a>
         </p>
         {% if first %}<script src="{% static "pretix_trustpayments/redirect.js" %}" data-url="{{ url }}"></script>{% endif %}
-    </div>
+    </main>
 </body>
 </html>
