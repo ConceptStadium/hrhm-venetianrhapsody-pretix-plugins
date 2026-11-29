@@ -23,8 +23,8 @@ DEFAULT_ENDPOINT = "https://payments.securetrading.net/process/payments/choice"
 # ("Generating site security hash", help centre, read 28 November 2026). The
 # password follows the last value. Blank or absent fields are left out. Support
 # can change the list per site reference, so it is also a setting.
-# UNVERIFIED: that a repeated field (ruleidentifier, stextraurlnotifyfields)
-# contributes each of its values in the order submitted.
+# A repeated field (ruleidentifier, stextraurlnotifyfields) contributes each of
+# its values in the order submitted: accepted by the test site on 29 November 2026.
 DEFAULT_REQUEST_HASH_FIELDS = (
     "currencyiso3a",
     "mainamount",
@@ -82,8 +82,11 @@ SETTLE_CANCELLED = "3"
 SETTLE_SETTLING = "10"
 SETTLE_SETTLED = "100"
 
-# UNVERIFIED: Webservices API address and envelope, from the WooCommerce plugin
-# and the vendor Python library (securetrading 1.0.26).
+# Webservices API. The request bodies for REFUND and TRANSACTIONUPDATE follow the
+# help centre ("REFUND with Webservices API", "TRANSACTIONUPDATE", read 29
+# November 2026). UNVERIFIED against the real service: the address and the
+# envelope (alias, version, request), from the WooCommerce plugin and the vendor
+# Python library (securetrading 1.0.26).
 WEBSERVICES_ENDPOINT = "https://webservices.securetrading.net/json/"
 
 PAID = "paid"
@@ -299,14 +302,62 @@ def read_transaction_query(body, transactionreference: str):
     (name, value) pairs ready for read_notification(), or None if Trust Payments
     does not report exactly that transaction.
     """
-    try:
-        response = body["response"][0]
-        records = response.get("records") or []
-    except (KeyError, IndexError, TypeError, AttributeError):
-        return None
+    response = first_response(body)
+    records = response.get("records") or []
     if str(response.get("errorcode", "")) != "0":
         return None
     for record in records:
         if isinstance(record, dict) and record.get("transactionreference") == transactionreference:
             return [(str(k), str(v)) for k, v in record.items() if isinstance(v, (str, int, float))]
     return None
+
+
+def base_units(amount: Decimal, places: int = 2) -> str:
+    """275.00 EUR -> "27500". Base units with no separators, as `baseamount` expects."""
+    return str(int((Decimal(amount) * (10 ** places)).to_integral_value()))
+
+
+def _envelope(alias: str, request: dict) -> dict:
+    return {"alias": alias, "version": "1.00", "request": [request]}
+
+
+def build_refund(alias: str, sitereference: str, parenttransactionreference: str, baseamount: str) -> dict:
+    """The JSON body of a REFUND of `baseamount` (base units) against a settled AUTH."""
+    return _envelope(
+        alias,
+        {
+            "requesttypedescriptions": ["REFUND"],
+            "sitereference": sitereference,
+            "parenttransactionreference": parenttransactionreference,
+            "baseamount": baseamount,
+        },
+    )
+
+
+def build_cancel(alias: str, sitereference: str, transactionreference: str) -> dict:
+    """The JSON body that cancels an AUTH before settlement, so the card is never charged."""
+    return _envelope(
+        alias,
+        {
+            "requesttypedescriptions": ["TRANSACTIONUPDATE"],
+            "filter": {
+                "sitereference": [{"value": sitereference}],
+                "transactionreference": [{"value": transactionreference}],
+            },
+            "updates": {"settlestatus": SETTLE_CANCELLED},
+        },
+    )
+
+
+def first_response(body) -> dict:
+    """The first response record of a Webservices answer, or {} if there is none.
+
+    Raw JSON answers use "response"; the vendor libraries show "responses".
+    """
+    if not isinstance(body, dict):
+        return {}
+    for key in ("response", "responses"):
+        records = body.get(key)
+        if isinstance(records, list) and records and isinstance(records[0], dict):
+            return records[0]
+    return {}

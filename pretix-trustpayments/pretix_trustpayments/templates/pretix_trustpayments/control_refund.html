@@ -1,0 +1,13 @@
+{% load i18n %}
+<dl class="dl-horizontal">
+    <dt>{% trans "Sent to Trust Payments" %}</dt>
+    <dd>{% if info.sent == "TRANSACTIONUPDATE" %}{% trans "Cancelled before settlement" %}{% elif info.sent %}{% trans "Refund" %}{% else %}–{% endif %}</dd>
+    <dt>{% trans "Payment reference" %}</dt>
+    <dd>{{ info.parenttransactionreference|default:"–" }}</dd>
+    <dt>{% trans "Refund reference" %}</dt>
+    <dd>{{ info.transactionreference|default:"–" }}</dd>
+    {% if info.outcome == "unknown" %}
+        <dt>{% trans "Result" %}</dt>
+        <dd>{% trans "Trust Payments did not answer. Check with Trust Payments before refunding again." %}</dd>
+    {% endif %}
+</dl>

@@ -1,8 +1,6 @@
 import logging
 import urllib.parse
 
-import requests
-
 from django.contrib import messages
 from django.core import signing
 from django.db import transaction
@@ -175,19 +173,8 @@ class NotifyView(OrderViewMixin, View):
 
         # Trust Payments signs notifications with the site security password.
         password = provider.settings.get("notification_password") or provider.settings.get("request_password") or ""
-        if provider.can_query:
-            # Do not trust what was posted: ask Trust Payments about the transaction it names.
-            reference = dict(pairs).get("transactionreference", "")
-            try:
-                queried = provider.query_transaction(reference) if reference else None
-            except (requests.RequestException, ValueError) as exc:
-                logger.warning("Trust Payments query failed for %s: %s", self.payment.full_id, exc)
-                return HttpResponse("query failed", status=503)
-            if queried is None:
-                self.log("rejected", "Trust Payments does not report this transaction")
-                return HttpResponse("unknown transaction", status=403)
-            pairs = queried
-        elif not gateway.notification_hash_matches(pairs, password):
+        # Only the signature confirms a payment. A Webservices user, if set, is used for refunds.
+        if not gateway.notification_hash_matches(pairs, password):
             # Field names only, never values: enough to see what Trust Payments sent.
             names = sorted({name for name, _ in pairs})
             self.log("rejected", "the signature is missing or wrong", {"fields_received": names})

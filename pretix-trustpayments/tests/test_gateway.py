@@ -141,3 +141,16 @@ def test_notification_hash_rejects_repeated_field_names_and_non_ascii_hashes():
 
 def test_no_request_password_means_no_site_security_field():
     assert "sitesecurity" not in dict(make_request(password=""))
+
+
+def test_base_units_have_no_separators_and_follow_the_currency_places():
+    assert g.base_units(Decimal("275.00")) == "27500"
+    assert g.base_units(Decimal("10.99")) == "1099"
+    assert g.base_units(Decimal("246"), 0) == "246"
+
+
+def test_first_response_reads_either_envelope_key_and_survives_rubbish():
+    assert g.first_response({"response": [{"errorcode": "0"}]}) == {"errorcode": "0"}
+    assert g.first_response({"responses": [{"errorcode": "0"}]}) == {"errorcode": "0"}
+    for rubbish in (None, [], {}, {"response": []}, {"response": ["x"]}, {"response": "x"}):
+        assert g.first_response(rubbish) == {}

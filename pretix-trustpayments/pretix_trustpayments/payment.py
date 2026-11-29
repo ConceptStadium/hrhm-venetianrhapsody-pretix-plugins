@@ -4,13 +4,14 @@ from datetime import datetime, timezone
 
 import requests
 from django import forms
+from django.conf import settings as django_settings
 from django.core import signing
 from django.http import HttpRequest
 from django.template.loader import get_template
 from django.utils.translation import gettext_lazy as _
 from pretix.base.forms import SecretKeySettingsField
-from pretix.base.models import OrderPayment
-from pretix.base.payment import BasePaymentProvider
+from pretix.base.models import OrderPayment, OrderRefund
+from pretix.base.payment import BasePaymentProvider, PaymentException
 from pretix.base.settings import SettingsSandbox
 from pretix.multidomain.urlreverse import eventreverse_absolute
 
@@ -72,8 +73,8 @@ class TrustPayments(BasePaymentProvider):
                 forms.CharField(
                     label=_("Webservices username"),
                     help_text=_(
-                        "Optional but recommended. With a Webservices user, every result is checked "
-                        "directly with Trust Payments before an order is marked as paid."
+                        "Needed for refunds. With a Webservices user from Trust Payments, a payment "
+                        "can be refunded from the order page here."
                     ),
                     required=False,
                 ),
@@ -112,10 +113,17 @@ class TrustPayments(BasePaymentProvider):
         return OrderedDict(fields + list(super().settings_form_fields.items()))
 
     def settings_content_render(self, request):
-        return "<div class='alert alert-info'>%s</div>" % _(
-            "Refunds are not sent to Trust Payments from here. Refund in the Trust Payments "
-            "portal, then record the refund on the order."
-        )
+        if self.can_query:
+            text = _(
+                "Refunds are sent to Trust Payments from the order page. A payment that has not "
+                "been settled yet can only be returned in full, which cancels it before the card is charged."
+            )
+        else:
+            text = _(
+                "Refunds need a Webservices user from Trust Payments. Until one is entered below, "
+                "refund in the Trust Payments portal, then record the refund on the order."
+            )
+        return "<div class='alert alert-info'>%s</div>" % text
 
     # Asking Trust Payments directly
 
@@ -225,13 +233,105 @@ class TrustPayments(BasePaymentProvider):
     def matching_id(self, payment: OrderPayment):
         return payment.info_data.get("transactionreference")
 
-    # Refunds are made in the Trust Payments portal and recorded by hand (v1).
+    # Refunds, through the Webservices API. They need a Webservices user.
+
+    def webservices_post(self, body: dict) -> dict:
+        """Send one Webservices request; returns its first response record."""
+        response = requests.post(
+            self.settings.get("ws_endpoint") or gateway.WEBSERVICES_ENDPOINT,
+            json=body,
+            auth=(self.settings.get("ws_username"), self.settings.get("ws_password")),
+            timeout=30,
+        )
+        response.raise_for_status()
+        return gateway.first_response(response.json())
 
     def payment_refund_supported(self, payment: OrderPayment) -> bool:
-        return False
+        return self.can_query and bool(payment.info_data.get("transactionreference"))
 
     def payment_partial_refund_supported(self, payment: OrderPayment) -> bool:
-        return False
+        return self.payment_refund_supported(payment)
+
+    def execute_refund(self, refund: OrderRefund):
+        payment = refund.payment
+        reference = (payment.info_data or {}).get("transactionreference") if payment else None
+        if not (self.can_query and reference):
+            raise PaymentException(_("This payment cannot be refunded from here. Refund it at Trust Payments."))
+        alias = self.settings.get("ws_username")
+        site = self.settings.get("sitereference")
+
+        # Nothing has been changed yet if either of these fails.
+        try:
+            record = self.query_transaction(reference)
+        except (requests.RequestException, ValueError) as exc:
+            logger.warning("Trust Payments query before refund %s failed: %s", refund.full_id, exc)
+            raise PaymentException(_("Trust Payments could not be reached. Nothing was refunded. Please try again."))
+        if record is None:
+            raise PaymentException(_("Trust Payments does not report this payment. Nothing was refunded."))
+        status = dict(record).get("settlestatus", "")
+
+        if status == gateway.SETTLE_SETTLED:
+            places = django_settings.CURRENCY_PLACES.get(self.event.currency, 2)
+            body = gateway.build_refund(alias, site, reference, gateway.base_units(refund.amount, places))
+            sent = "REFUND"
+        elif status in (gateway.SETTLE_PENDING, gateway.SETTLE_MANUAL, gateway.SETTLE_SUSPENDED):
+            if refund.amount != payment.amount:
+                raise PaymentException(
+                    _(
+                        "This payment has not been settled yet, so only the full amount can be returned "
+                        "today. Part of it can be refunded once it is settled, usually the next day."
+                    )
+                )
+            body = gateway.build_cancel(alias, site, reference)
+            sent = "TRANSACTIONUPDATE"
+        elif status == gateway.SETTLE_CANCELLED:
+            raise PaymentException(
+                _("Trust Payments has already cancelled this payment, so the card was not charged. Record the refund by hand.")
+            )
+        else:
+            raise PaymentException(_("Trust Payments is settling this payment now. Please try the refund again tomorrow."))
+
+        try:
+            answer = self.webservices_post(body)
+        except (requests.RequestException, ValueError) as exc:
+            # Sent, but no answer: the refund may or may not have gone through. Do not invite a second one.
+            logger.error("Trust Payments gave no answer to %s for refund %s: %s", sent, refund.full_id, exc)
+            refund.info_data = {"sent": sent, "parenttransactionreference": reference, "outcome": "unknown"}
+            refund.state = OrderRefund.REFUND_STATE_TRANSIT
+            refund.save(update_fields=["info", "state"])
+            refund.order.log_action(
+                "pretix_trustpayments.refund.unknown",
+                data={"local_id": refund.local_id, "sent": sent, "transactionreference": reference},
+            )
+            return
+
+        errorcode = str(answer.get("errorcode", ""))
+        expected_type = "REFUND" if sent == "REFUND" else "TRANSACTIONUPDATE"
+        if errorcode != "0" or answer.get("requesttypedescription", expected_type) != expected_type:
+            message = str(answer.get("errormessage", "") or "no reason given")
+            refund.order.log_action(
+                "pretix_trustpayments.refund.refused",
+                data={"local_id": refund.local_id, "sent": sent, "errorcode": errorcode, "errormessage": message},
+            )
+            if errorcode == "70000":
+                raise PaymentException(
+                    _("The card issuer declined the refund. Please arrange it with the guest another way, such as a bank transfer.")
+                )
+            raise PaymentException(
+                _("Trust Payments did not accept the refund ({code}: {message}).").format(code=errorcode or "?", message=message)
+            )
+
+        kept = ("transactionreference", "settlestatus", "baseamount", "currencyiso3a", "authcode", "transactionstartedtimestamp")
+        refund.info_data = {
+            "sent": sent,
+            "parenttransactionreference": reference,
+            **{name: str(answer[name]) for name in kept if name in answer},
+        }
+        refund.save(update_fields=["info"])
+        refund.done()
+
+    def refund_control_render(self, request, refund) -> str:
+        return get_template("pretix_trustpayments/control_refund.html").render({"info": refund.info_data})
 
     def shred_payment_info(self, obj: OrderPayment):
         info = obj.info_data

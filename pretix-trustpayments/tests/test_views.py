@@ -4,9 +4,11 @@ from decimal import Decimal
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 import pytest
+import requests
 from django.utils.timezone import now
 from django_scopes import scopes_disabled
-from pretix.base.models import Event, Order, OrderPayment, Organizer
+from pretix.base.models import Event, Order, OrderPayment, OrderRefund, Organizer
+from pretix.base.payment import PaymentException
 
 NOTIFY_PASSWORD = "notify-pw"
 REQUEST_PASSWORD = "request-pw"
@@ -324,30 +326,7 @@ def test_overlay_page_stops_checking_after_the_limit_and_rejects_tampered_data(c
     assert client.get(path + "x").status_code == 400
 
 
-@pytest.mark.django_db
-def test_refunds_are_manual(payment):
-    with scopes_disabled():
-        provider = payment.payment_provider
-        assert provider.payment_refund_supported(payment) is False
-        assert provider.payment_partial_refund_supported(payment) is False
-
-
-# --- Checking results directly with Trust Payments (Webservices user set) ---
-
-
-def ws_record(fields, **overrides):
-    record = {
-        "transactionreference": "1-2-345",
-        "orderreference": fields["orderreference"],
-        "sitereference": SITE,
-        "requesttypedescription": "AUTH",
-        "errorcode": "0",
-        "settlestatus": "0",
-        "baseamount": "27500",
-        "currencyiso3a": "EUR",
-    }
-    record.update(overrides)
-    return {"response": [{"errorcode": "0", "errormessage": "Ok", "records": [record]}]}
+# --- Refunds through the Webservices API ---
 
 
 class FakeResponse:
@@ -361,71 +340,174 @@ class FakeResponse:
         return self.body
 
 
+def ws_record(**overrides):
+    record = {
+        "transactionreference": "1-2-345",
+        "sitereference": SITE,
+        "requesttypedescription": "AUTH",
+        "errorcode": "0",
+        "settlestatus": "100",
+        "baseamount": "27500",
+        "currencyiso3a": "EUR",
+    }
+    record.update(overrides)
+    return {"response": [{"errorcode": "0", "errormessage": "Ok", "records": [record]}]}
+
+
 @pytest.fixture
 def ws_event(event):
-    event.settings.set("payment_trustpayments_notification_password", "")
     event.settings.set("payment_trustpayments_ws_username", "ws@example.org")
     event.settings.set("payment_trustpayments_ws_password", "ws-pw")
     return event
 
 
-def post_unsigned(client, fields, **overrides):
-    data = {"orderreference": fields["orderreference"], "transactionreference": "1-2-345", "errorcode": "0",
-            "settlestatus": "0", "mainamount": "275.00", "currencyiso3a": "EUR", "sitereference": SITE}
-    data.update(overrides)
-    path = urlsplit(fields["successfulurlnotification"]).path
-    return client.post(path, urlencode(data), content_type="application/x-www-form-urlencoded")
-
-
-@pytest.mark.django_db
-def test_unsigned_notification_is_confirmed_when_trust_payments_reports_the_transaction(client, payment, ws_event, monkeypatch):
+@pytest.fixture
+def paid(client, payment):
     fields, _ = start(payment)
+    assert post_notification(client, fields).status_code == 200
+    return reload(payment)
+
+
+def make_refund(payment, amount="275.00"):
+    with scopes_disabled():
+        return payment.order.refunds.create(
+            payment=payment,
+            source=OrderRefund.REFUND_SOURCE_ADMIN,
+            state=OrderRefund.REFUND_STATE_CREATED,
+            amount=Decimal(amount),
+            provider="trustpayments",
+        )
+
+
+def gateway_answers(monkeypatch, *answers):
+    """Trust Payments answers in turn; an exception instance is raised instead."""
     calls = []
+    queue = list(answers)
 
     def fake_post(url, json, auth, timeout):
         calls.append((url, json, auth))
-        return FakeResponse(ws_record(fields))
+        answer = queue.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return FakeResponse(answer)
 
     monkeypatch.setattr("pretix_trustpayments.payment.requests.post", fake_post)
-    assert post_unsigned(client, fields).status_code == 200
-    reload(payment)
-    assert payment.state == OrderPayment.PAYMENT_STATE_CONFIRMED
-    url, body, auth = calls[0]
+    return calls
+
+
+def run_refund(refund):
+    with scopes_disabled():
+        refund.payment.payment_provider.execute_refund(refund)
+        refund.refresh_from_db()
+    return refund
+
+
+REFUND_OK = {"response": [{"errorcode": "0", "errormessage": "Ok", "requesttypedescription": "REFUND",
+                           "transactionreference": "1-2-346", "settlestatus": "100", "baseamount": "10000"}]}
+UPDATE_OK = {"response": [{"errorcode": "0", "errormessage": "Ok", "requesttypedescription": "TRANSACTIONUPDATE"}]}
+
+
+@pytest.mark.django_db
+def test_refunds_need_a_webservices_user_and_a_transaction_reference(paid, payment, event):
+    with scopes_disabled():
+        provider = paid.payment_provider
+        assert provider.payment_refund_supported(paid) is False
+        event.settings.set("payment_trustpayments_ws_username", "ws@example.org")
+        event.settings.set("payment_trustpayments_ws_password", "ws-pw")
+        provider = paid.payment_provider
+        assert provider.payment_refund_supported(paid) is True
+        assert provider.payment_partial_refund_supported(paid) is True
+        paid.info_data = {}
+        assert provider.payment_refund_supported(paid) is False
+
+
+@pytest.mark.django_db
+def test_a_settled_payment_is_refunded_in_part_with_a_refund_request(paid, ws_event, monkeypatch):
+    calls = gateway_answers(monkeypatch, ws_record(), REFUND_OK)
+    refund = run_refund(make_refund(paid, "100.00"))
+    assert refund.state == OrderRefund.REFUND_STATE_DONE
+    assert refund.info_data["transactionreference"] == "1-2-346"
+    url, body, auth = calls[1]
     assert url == "https://webservices.securetrading.net/json/"
     assert auth == ("ws@example.org", "ws-pw")
-    assert body["request"][0]["requesttypedescriptions"] == ["TRANSACTIONQUERY"]
-    assert body["request"][0]["filter"]["transactionreference"] == [{"value": "1-2-345"}]
+    assert body["alias"] == "ws@example.org"
+    assert body["request"] == [{
+        "requesttypedescriptions": ["REFUND"],
+        "sitereference": SITE,
+        "parenttransactionreference": "1-2-345",
+        "baseamount": "10000",
+    }]
 
 
 @pytest.mark.django_db
-def test_forged_notification_is_refused_when_trust_payments_does_not_know_the_transaction(client, payment, ws_event, monkeypatch):
+def test_an_unsettled_payment_is_cancelled_when_refunded_in_full(paid, ws_event, monkeypatch):
+    calls = gateway_answers(monkeypatch, ws_record(settlestatus="0"), UPDATE_OK)
+    refund = run_refund(make_refund(paid))
+    assert refund.state == OrderRefund.REFUND_STATE_DONE
+    request = calls[1][1]["request"][0]
+    assert request["requesttypedescriptions"] == ["TRANSACTIONUPDATE"]
+    assert request["filter"]["transactionreference"] == [{"value": "1-2-345"}]
+    assert request["updates"] == {"settlestatus": "3"}
+
+
+@pytest.mark.django_db
+def test_an_unsettled_payment_cannot_be_refunded_in_part(paid, ws_event, monkeypatch):
+    calls = gateway_answers(monkeypatch, ws_record(settlestatus="0"))
+    with pytest.raises(PaymentException, match="not been settled"):
+        run_refund(make_refund(paid, "100.00"))
+    assert len(calls) == 1  # only the question, nothing was changed
+
+
+@pytest.mark.django_db
+def test_settling_cancelled_or_unknown_payments_are_left_alone(paid, ws_event, monkeypatch):
+    for status in ("10", "3"):
+        calls = gateway_answers(monkeypatch, ws_record(settlestatus=status))
+        with pytest.raises(PaymentException):
+            run_refund(make_refund(paid))
+        assert len(calls) == 1
+    empty = {"response": [{"errorcode": "0", "records": []}]}
+    gateway_answers(monkeypatch, empty)
+    with pytest.raises(PaymentException, match="does not report"):
+        run_refund(make_refund(paid))
+
+
+@pytest.mark.django_db
+def test_a_refused_or_declined_refund_fails_with_the_reason(paid, ws_event, monkeypatch):
+    refused = {"response": [{"errorcode": "20004", "errormessage": "Missing parent", "requesttypedescription": "ERROR"}]}
+    gateway_answers(monkeypatch, ws_record(), refused)
+    with pytest.raises(PaymentException, match="20004: Missing parent"):
+        run_refund(make_refund(paid))
+    declined = {"response": [{"errorcode": "70000", "errormessage": "Decline", "requesttypedescription": "REFUND"}]}
+    gateway_answers(monkeypatch, ws_record(), declined)
+    with pytest.raises(PaymentException, match="card issuer declined"):
+        run_refund(make_refund(paid))
+
+
+@pytest.mark.django_db
+def test_when_trust_payments_cannot_be_asked_nothing_is_sent(paid, ws_event, monkeypatch):
+    calls = gateway_answers(monkeypatch, requests.ConnectionError("down"))
+    with pytest.raises(PaymentException, match="Nothing was refunded"):
+        run_refund(make_refund(paid))
+    assert len(calls) == 1
+
+
+@pytest.mark.django_db
+def test_no_answer_to_the_refund_itself_leaves_it_open_for_checking(paid, ws_event, monkeypatch):
+    gateway_answers(monkeypatch, ws_record(), requests.Timeout("slow"))
+    refund = run_refund(make_refund(paid))
+    assert refund.state == OrderRefund.REFUND_STATE_TRANSIT
+    assert refund.info_data["outcome"] == "unknown"
+    with scopes_disabled():
+        assert refund.order.all_logentries().filter(action_type="pretix_trustpayments.refund.unknown").exists()
+
+
+@pytest.mark.django_db
+def test_a_webservices_user_does_not_replace_the_signature_on_notifications(client, payment, ws_event, monkeypatch):
     fields, _ = start(payment)
-    empty = {"response": [{"errorcode": "0", "errormessage": "Ok", "records": []}]}
-    monkeypatch.setattr("pretix_trustpayments.payment.requests.post", lambda *a, **k: FakeResponse(empty))
-    assert post_unsigned(client, fields).status_code == 403
+    calls = gateway_answers(monkeypatch, ws_record(settlestatus="0"))
+    data = {"orderreference": fields["orderreference"], "transactionreference": "1-2-345", "errorcode": "0",
+            "settlestatus": "0", "mainamount": "275.00", "currencyiso3a": "EUR", "sitereference": SITE}
+    path = urlsplit(fields["successfulurlnotification"]).path
+    assert client.post(path, urlencode(data), content_type="application/x-www-form-urlencoded").status_code == 403
     assert reload(payment).state == OrderPayment.PAYMENT_STATE_CREATED
-
-
-@pytest.mark.django_db
-def test_the_posted_fields_are_ignored_in_favour_of_what_trust_payments_reports(client, payment, ws_event, monkeypatch):
-    fields, _ = start(payment)
-    # Posted: success for 275.00. Trust Payments says: a 1.00 payment for another order.
-    for record in (ws_record(fields, baseamount="100"), ws_record(fields, orderreference="NYE2026-ZZZZZ-P-1"),
-                   ws_record(fields, errorcode="70000")):
-        monkeypatch.setattr("pretix_trustpayments.payment.requests.post", lambda *a, record=record, **k: FakeResponse(record))
-        assert post_unsigned(client, fields).status_code == 200
-        assert reload(payment).state != OrderPayment.PAYMENT_STATE_CONFIRMED
-
-
-@pytest.mark.django_db
-def test_when_trust_payments_cannot_be_reached_the_notification_is_asked_for_again(client, payment, ws_event, monkeypatch):
-    import requests
-
-    fields, _ = start(payment)
-
-    def boom(*args, **kwargs):
-        raise requests.ConnectionError("down")
-
-    monkeypatch.setattr("pretix_trustpayments.payment.requests.post", boom)
-    assert post_unsigned(client, fields).status_code == 503
-    assert reload(payment).state == OrderPayment.PAYMENT_STATE_CREATED
+    assert calls == []
