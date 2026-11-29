@@ -89,11 +89,11 @@ def ticket_guest_name(position, order, event):
 
 
 def ticket_event_date(position, order, event):
-    """"Thursday 31 December 2026, 18:00", in the event's time zone."""
+    """"31 December 2026, 18:00", in the event's time zone."""
     if not event.date_from:
         return ""
     begin = event.date_from.astimezone(event.timezone)
-    return f"{begin:%A} {begin.day} {begin:%B %Y}, {begin:%H:%M}"
+    return f"{begin.day} {begin:%B %Y}, {begin:%H:%M}"
 
 
 def ticket_name(position, order, event):
@@ -121,7 +121,7 @@ def ticket_variables(sender, **kwargs):
         },
         "vr_event_date": {
             "label": _("Event start, written out"),
-            "editor_sample": "Thursday 31 December 2026, 18:00",
+            "editor_sample": "31 December 2026, 18:00",
             "evaluate": ticket_event_date,
         },
     }
