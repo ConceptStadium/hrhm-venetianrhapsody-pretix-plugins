@@ -1,4 +1,5 @@
 from django.dispatch import receiver
+from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 from pretix.base.email import TemplateBasedMailRenderer
 from pretix.base.signals import register_html_mail_renderers
@@ -20,7 +21,8 @@ _HEAD = (
 
 @receiver(html_head, dispatch_uid="pretix_venetian_html_head")
 def add_theme(sender, request=None, **kwargs):
-    return _HEAD
+    # Marked safe: the eventsignal template tag escapes plain strings.
+    return mark_safe(_HEAD)
 
 
 # Added alongside pretix's own "powered by pretix" notice, which stays
