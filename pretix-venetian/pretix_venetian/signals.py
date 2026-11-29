@@ -96,6 +96,16 @@ def ticket_event_date(position, order, event):
     return f"{begin:%A} {begin.day} {begin:%B %Y}, {begin:%H:%M}"
 
 
+def ticket_name(position, order, event):
+    """The product name without a trailing "ticket": the label above it already says so."""
+    name = str(position.item.name)
+    if position.variation:
+        name = f"{name} - {position.variation.value}"
+    if name.lower().endswith(" ticket"):
+        name = name[: -len(" ticket")]
+    return name
+
+
 @receiver(layout_text_variables, dispatch_uid="pretix_venetian_ticket_variables")
 def ticket_variables(sender, **kwargs):
     return {
@@ -103,6 +113,11 @@ def ticket_variables(sender, **kwargs):
             "label": _("Guest name, or the buyer on a package"),
             "editor_sample": "Maria Borg",
             "evaluate": ticket_guest_name,
+        },
+        "vr_ticket_name": {
+            "label": _("Product name without the word ticket"),
+            "editor_sample": "Masquerade Ball",
+            "evaluate": ticket_name,
         },
         "vr_event_date": {
             "label": _("Event start, written out"),
