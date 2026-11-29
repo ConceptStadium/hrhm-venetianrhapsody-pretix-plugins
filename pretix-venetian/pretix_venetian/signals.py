@@ -3,6 +3,7 @@ from django.utils.translation import gettext_lazy as _
 from pretix.base.email import TemplateBasedMailRenderer
 from pretix.base.signals import register_html_mail_renderers
 from pretix.presale.signals import footer_link, html_head
+from pretix.presale.style import register_fonts
 
 from . import __version__
 
@@ -47,3 +48,22 @@ class VenetianMailRenderer(TemplateBasedMailRenderer):
 @receiver(register_html_mail_renderers, dispatch_uid="pretix_venetian_mail_renderers")
 def register_mail_renderers(sender, **kwargs):
     return [VenetianMailRenderer]
+
+
+# Apex Sans for PDF tickets (Settings, Tickets, layout editor). PDF only: the shop pages get the
+# font from theme.css. The .ttf files are brand files, added when the image is built. "Apex Sans
+# Light" is its own family because a pretix font family has only regular, bold and italic.
+@receiver(register_fonts, dispatch_uid="pretix_venetian_fonts")
+def register_pdf_fonts(sender, **kwargs):
+    base = "pretix_venetian/fonts/apex-sans-"
+    return {
+        "Apex Sans": {
+            "regular": {"truetype": base + "book.ttf"},
+            "bold": {"truetype": base + "bold.ttf"},
+            "pdf_only": True,
+        },
+        "Apex Sans Light": {
+            "regular": {"truetype": base + "light.ttf"},
+            "pdf_only": True,
+        },
+    }
