@@ -125,3 +125,12 @@ def ticket_variables(sender, **kwargs):
             "evaluate": ticket_event_date,
         },
     }
+
+
+# Back office (staff only): a light brand layer on every control page.
+from pretix.control.signals import html_page_start as control_html_page_start  # noqa: E402
+
+
+@receiver(control_html_page_start, dispatch_uid="pretix_venetian_control_css")
+def add_control_theme(sender, **kwargs):
+    return mark_safe(f'<link rel="stylesheet" href="/static/pretix_venetian/control.css?v={__version__}">')

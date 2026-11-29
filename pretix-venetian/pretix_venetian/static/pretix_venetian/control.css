@@ -1,0 +1,138 @@
+/*
+ * Venetian Rhapsody: light brand layer for the pretix back office (staff only).
+ * Deliberately light: the light background and pretix's status colours stay, so
+ * order lists, approval queues and check-in screens read as pretix intends.
+ * Brand: Apex Sans, black top bar with the hotel logo, gold accents.
+ * Gold on light backgrounds is used for fills only (black text on #C99700 is 8.6:1);
+ * link text uses the deep gold #8A6800 (5.3:1 on #F8F8F8).
+ * Loaded on every back-office page by the control html_page_start signal.
+ */
+
+@font-face {
+  font-family: 'Apex Sans';
+  src: url('fonts/apex-sans-book.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Apex Sans';
+  src: url('fonts/apex-sans-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Apex Sans';
+  src: url('fonts/apex-sans-light.woff2') format('woff2');
+  font-weight: 300;
+  font-display: swap;
+}
+
+:root {
+  --vrc-black: #000000;
+  --vrc-gold: #c99700;
+  --vrc-gold-light: #e6b422;
+  --vrc-gold-deep: #8a6800;
+}
+
+body,
+button,
+input,
+select,
+textarea,
+.btn,
+.form-control,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: 'Apex Sans', 'Open Sans', 'Helvetica Neue', Arial, sans-serif;
+}
+h1,
+.page-header h1 {
+  font-weight: 300;
+  letter-spacing: 0.02em;
+}
+
+/* Top bar: black with the hotel logo in place of the pretix icon. */
+.navbar-inverse {
+  background: var(--vrc-black) !important;
+  border-color: var(--vrc-black) !important;
+}
+.navbar-inverse .navbar-brand img {
+  content: url('logo.svg');
+  height: 30px;
+  width: auto;
+  margin-top: -6px;
+}
+.navbar-inverse .navbar-brand,
+.navbar-inverse .navbar-nav > li > a {
+  color: #ffffff !important;
+}
+.navbar-inverse .navbar-brand:hover,
+.navbar-inverse .navbar-nav > li > a:hover,
+.navbar-inverse .navbar-nav > li > a:focus,
+.navbar-inverse .navbar-nav > .open > a {
+  color: var(--vrc-gold-light) !important;
+  background: transparent !important;
+}
+
+/* Links */
+#page-wrapper a:not(.btn),
+.sidebar a {
+  color: var(--vrc-gold-deep);
+}
+#page-wrapper a:not(.btn):hover,
+.sidebar a:hover {
+  color: var(--vrc-black);
+}
+
+/* Side menu: the active entry gets a gold bar. */
+.sidebar a.active,
+#side-menu a.active {
+  color: var(--vrc-black) !important;
+  font-weight: 700;
+  box-shadow: inset 4px 0 0 var(--vrc-gold);
+}
+
+/* Primary actions: gold fill, black text. */
+.btn-primary,
+.btn-primary:visited {
+  background: var(--vrc-gold) !important;
+  border-color: var(--vrc-gold) !important;
+  color: var(--vrc-black) !important;
+}
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:active,
+.btn-primary.active {
+  background: var(--vrc-gold-light) !important;
+  border-color: var(--vrc-gold-light) !important;
+  color: var(--vrc-black) !important;
+}
+
+/* Selected tabs, pills and pages */
+.nav-pills > li.active > a,
+.nav-pills > li.active > a:hover,
+.nav-pills > li.active > a:focus,
+.pagination > .active > a,
+.pagination > .active > span,
+.label-primary {
+  background: var(--vrc-gold) !important;
+  border-color: var(--vrc-gold) !important;
+  color: var(--vrc-black) !important;
+}
+.nav-tabs > li.active > a {
+  box-shadow: inset 0 3px 0 var(--vrc-gold);
+}
+
+/* Visible keyboard focus */
+a:focus-visible,
+.btn:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--vrc-gold-deep) !important;
+  outline-offset: 2px;
+}
