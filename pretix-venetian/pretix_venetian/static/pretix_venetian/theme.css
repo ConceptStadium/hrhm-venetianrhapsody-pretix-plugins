@@ -308,7 +308,8 @@ textarea:focus-visible,
 }
 .panel > .panel-heading,
 .panel-default > .panel-heading,
-.panel-primary > .panel-heading {
+.panel-primary > .panel-heading,
+.panel .accordion-radio > .panel-heading {
   background: var(--vr-ink) !important;
   border-color: var(--vr-gold) !important;
   color: var(--vr-ivory) !important;
@@ -318,6 +319,8 @@ textarea:focus-visible,
   border-color: var(--vr-gold) !important;
 }
 .panel-heading a,
+.panel-heading .panel-title,
+.panel-heading label,
 .panel-heading .panel-title a {
   color: var(--vr-ivory) !important;
 }
@@ -443,4 +446,18 @@ footer a {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* ---- Stand-alone payment hand-off pages (pretix-trustpayments) ------------ */
+
+.vr-handoff {
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+.vr-handoff h1 {
+  margin-bottom: 1.5rem;
+}
+.vr-handoff p {
+  max-width: 34rem;
+  margin: 0 auto 1.5rem;
 }
