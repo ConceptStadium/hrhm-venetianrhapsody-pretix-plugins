@@ -2,7 +2,7 @@ from django.dispatch import receiver
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 from pretix.base.email import TemplateBasedMailRenderer
-from pretix.base.signals import register_html_mail_renderers
+from pretix.base.signals import layout_text_variables, register_html_mail_renderers
 from pretix.presale.signals import footer_link, html_head
 from pretix.presale.style import register_fonts
 
@@ -67,5 +67,46 @@ def register_pdf_fonts(sender, **kwargs):
         "Apex Sans Light": {
             "regular": {"truetype": base + "light.ttf"},
             "pdf_only": True,
+        },
+    }
+
+
+def ticket_guest_name(position, order, event):
+    """The guest on the ticket. A package line has no guest of its own, so it shows
+    the buyer: the name on the order's address, or else the first guest named in the package."""
+    if position.attendee_name:
+        return position.attendee_name
+    address = getattr(order, "invoice_address", None)
+    if address is not None and address.name:
+        return address.name
+    for included in order.positions.filter(addon_to=position).order_by("positionid"):
+        if included.attendee_name:
+            return included.attendee_name
+    for other in order.positions.order_by("positionid"):
+        if other.attendee_name:
+            return other.attendee_name
+    return ""
+
+
+def ticket_event_date(position, order, event):
+    """"Thursday 31 December 2026, 18:00", in the event's time zone."""
+    if not event.date_from:
+        return ""
+    begin = event.date_from.astimezone(event.timezone)
+    return f"{begin:%A} {begin.day} {begin:%B %Y}, {begin:%H:%M}"
+
+
+@receiver(layout_text_variables, dispatch_uid="pretix_venetian_ticket_variables")
+def ticket_variables(sender, **kwargs):
+    return {
+        "vr_guest_name": {
+            "label": _("Guest name, or the buyer on a package"),
+            "editor_sample": "Maria Borg",
+            "evaluate": ticket_guest_name,
+        },
+        "vr_event_date": {
+            "label": _("Event start, written out"),
+            "editor_sample": "Thursday 31 December 2026, 18:00",
+            "evaluate": ticket_event_date,
         },
     }
