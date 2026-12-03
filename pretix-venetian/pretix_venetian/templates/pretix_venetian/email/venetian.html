@@ -194,6 +194,9 @@
                     </td>
                 </tr>
                 {% if order %}
+                    {% comment %}The order link appears once: as the {url_button} in the email text if the text has one,
+                       otherwise as the button below the summary. Dates are written out ("31 December 2026, 18:00"),
+                       in the event's time zone (pretix activates it while rendering).{% endcomment %}
                     <tr><td class="vr-pad" bgcolor="#000000"><div class="vr-rule">&nbsp;</div></td></tr>
                     <tr>
                         <td class="vr-pad" bgcolor="#000000" style="padding-top: 32px; padding-bottom: 36px;">
@@ -206,13 +209,13 @@
                                         <td class="vr-value">
                                             {{ event.name }}<br>
                                             {% if event.has_subevents and ev.name|upper != event.name|upper %}{{ ev.name }}<br>{% endif %}
-                                            {{ ev.get_date_range_display_with_times }}
+                                            {{ ev.date_from|date:"j F Y, H:i" }}
                                         </td>
                                     </tr>
                                     <tr>
                                         <td class="vr-label">{% trans "Order code" %}</td>
                                         <td class="vr-value">
-                                            {{ order.code }} ({{ order.datetime|date:"SHORT_DATE_FORMAT" }})
+                                            {{ order.code }} ({{ order.datetime|date:"j F Y" }})
                                             {% if order.email %}<br>{% trans "created by" %} {{ order.email }}{% endif %}
                                         </td>
                                     </tr>
@@ -224,22 +227,21 @@
                                         </td>
                                     </tr>
                                 </table>
-                                <div class="vr-action">
+                                {% if 'class="button"' not in body %}<div class="vr-action">
                                     <a class="vr-button" href="{% abseventurl event "presale:event.order.position" order=order.code secret=position.web_secret position=position.positionid %}" target="_blank">{% trans "View registration details" %}</a>
-                                </div>
+                                </div>{% endif %}
                             {% else %}
                                 <p class="vr-heading">{% trans "Your order" %}</p>
                                 <table class="vr-details" role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">
                                     <tr>
                                         <td class="vr-label">{% trans "Order code" %}</td>
-                                        <td class="vr-value">{{ order.code }} ({{ order.datetime|date:"SHORT_DATE_FORMAT" }})</td>
+                                        <td class="vr-value">{{ order.code }} ({{ order.datetime|date:"j F Y" }})</td>
                                     </tr>
                                     {% if not event.has_subevents and event.settings.show_dates_on_frontpage %}
                                         <tr>
                                             <td class="vr-label">{% trans "Date" %}</td>
                                             <td class="vr-value">
-                                                {{ event.get_date_range_display }}
-                                                {% if event.settings.show_times %}{{ event.date_from|date:"TIME_FORMAT" }}{% endif %}
+                                                {% if event.settings.show_times %}{{ event.date_from|date:"j F Y, H:i" }}{% else %}{{ event.date_from|date:"j F Y" }}{% endif %}
                                             </td>
                                         </tr>
                                     {% endif %}
@@ -281,9 +283,9 @@
                                         </td>
                                     </tr>
                                 </table>
-                                <div class="vr-action">
+                                {% if 'class="button"' not in body %}<div class="vr-action">
                                     <a class="vr-button" href="{% abseventurl event "presale:event.order.open" hash=order.email_confirm_secret order=order.code secret=order.secret %}" target="_blank">{% trans "View order details" %}</a>
-                                </div>
+                                </div>{% endif %}
                             {% endif %}
                         </td>
                     </tr>

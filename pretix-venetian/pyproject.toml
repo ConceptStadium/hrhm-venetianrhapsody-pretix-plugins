@@ -1,6 +1,6 @@
 [project]
 name = "pretix-venetian"
-version = "1.7.0"
+version = "1.7.1"
 description = "Venetian Rhapsody brand theme for the pretix shop (fonts, colours, logo)"
 requires-python = ">=3.11"
 
